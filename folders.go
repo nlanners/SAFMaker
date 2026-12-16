@@ -1,0 +1,92 @@
+package main
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+)
+
+func writeValues(row map[string]string) string {
+	valueStrings := []string{}
+
+	for heading, value := range row {
+		headingParts := strings.Split(heading, ".")
+		if len(headingParts) > 1 {
+			valueStrings = append(valueStrings, `<dcvalue element="`+headingParts[0]+`"`+` qualifier="`+headingParts[1]+`">`+value+`</dcvalue>`)
+		} else {
+			valueStrings = append(valueStrings, `<dcvalue element="`+headingParts[0]+`">`+value+`</dcvalue>`)
+		}
+	}
+	return strings.Join(valueStrings, "")
+}
+
+func writeXml(row map[string]string) string {
+	return `<?xml version="1.0" encoding="UTF-8"?><dublin_core>` + writeValues(row) + `</dublin_core>`
+}
+
+func writeContentsFile(folderName string, fileName string) error {
+	contentsFile, err := os.Create(folderName + "/contents")
+	if err != nil {
+		return err
+	}
+	defer contentsFile.Close()
+	contentsFile.WriteString(fileName)
+
+	return nil
+}
+
+func writeXmlFile(folderName string, row map[string]string) error {
+	xmlFile, err := os.Create(folderName + "/dublin_core.xml")
+	if err != nil {
+		return err
+	}
+
+	defer xmlFile.Close()
+	xmlFile.WriteString(writeXml(row))
+
+	return nil
+}
+
+func CreateMetadataFolders(rows []map[string]string, dirName string) error {
+	SAFFolderName := dirName + "-SAF"
+	SAFExists, _ := FileExists(SAFFolderName)
+	if SAFExists {
+		os.RemoveAll(SAFFolderName)
+	}
+
+	err := os.Mkdir(SAFFolderName, 0766)
+	if err != nil {
+		return err
+	}
+
+	files, err := os.ReadDir(dirName)
+	if err != nil {
+		return err
+	}
+	var pdfFileNames []string
+
+	for _, file := range files {
+		if strings.HasSuffix(file.Name(), ".pdf") {
+			pdfFileNames = append(pdfFileNames, file.Name())
+		}
+	}
+
+	for index, row := range rows {
+		itemFolder := SAFFolderName + "/item_" + strconv.Itoa(index+1)
+		err := os.Mkdir(itemFolder, 0766)
+		if err != nil {
+			return err
+		}
+
+		writeContentsFile(itemFolder, row["filename"])
+		writeXmlFile(itemFolder, row)
+		err = CopyFile(filepath.Join(dirName, filepath.Base(row["filename"])), itemFolder)
+		if err != nil {
+			fmt.Println(err)
+		}
+	}
+
+	return nil
+}
