@@ -1,4 +1,4 @@
-package safbuilder
+package main
 
 import (
 	"fmt"
