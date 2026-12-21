@@ -12,15 +12,18 @@ func main() {
 	_, filename, err := FindCsv(dirname)
 	if err != nil {
 		fmt.Println(err)
+		return
 	}
 
 	rows, err := ReadCsv(filename)
 	if err != nil {
-		fmt.Print(err)
+		fmt.Println(err)
+		return
 	}
 
 	if len(rows) == 0 {
-		fmt.Print("No rows found in CSV file")
+		fmt.Println("No rows found in CSV file")
+		return
 	}
 
 	mappedRows := []map[string]string{}
@@ -30,7 +33,12 @@ func main() {
 
 	error := CreateMetadataFolders(mappedRows, dirname)
 	if error != nil {
-		fmt.Print(error)
+		fmt.Println(error)
+		return
 	}
+
+	fmt.Println("Press `enter` when finished.")
+
+	fmt.Scanln()
 
 }

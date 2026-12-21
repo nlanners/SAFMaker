@@ -12,11 +12,14 @@ func writeValues(row map[string]string) string {
 	valueStrings := []string{}
 
 	for heading, value := range row {
+		if heading == "filename" {
+			continue
+		}
 		headingParts := strings.Split(heading, ".")
-		if len(headingParts) > 1 {
-			valueStrings = append(valueStrings, `<dcvalue element="`+headingParts[0]+`"`+` qualifier="`+headingParts[1]+`">`+value+`</dcvalue>`)
+		if len(headingParts) > 2 {
+			valueStrings = append(valueStrings, `<dcvalue element="`+headingParts[1]+`"`+` qualifier="`+headingParts[2]+`">`+value+`</dcvalue>`)
 		} else {
-			valueStrings = append(valueStrings, `<dcvalue element="`+headingParts[0]+`">`+value+`</dcvalue>`)
+			valueStrings = append(valueStrings, `<dcvalue element="`+headingParts[1]+`">`+value+`</dcvalue>`)
 		}
 	}
 	return strings.Join(valueStrings, "")
@@ -65,6 +68,7 @@ func CreateMetadataFolders(rows []map[string]string, dirName string) error {
 	if err != nil {
 		return err
 	}
+
 	var pdfFileNames []string
 
 	for _, file := range files {
@@ -82,7 +86,11 @@ func CreateMetadataFolders(rows []map[string]string, dirName string) error {
 
 		writeContentsFile(itemFolder, row["filename"])
 		writeXmlFile(itemFolder, row)
-		err = CopyFile(filepath.Join(dirName, filepath.Base(row["filename"])), itemFolder)
+
+		rowFilename := filepath.Base(row["filename"])
+		fullCopyPath := filepath.Join(dirName, rowFilename)
+
+		err = CopyFile(fullCopyPath, itemFolder)
 		if err != nil {
 			fmt.Println(err)
 		}

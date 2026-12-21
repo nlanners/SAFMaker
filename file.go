@@ -4,11 +4,15 @@ import (
 	"bufio"
 	"encoding/csv"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
+
+var requiredHeadings = []string{"filename", "dc.title", "dc.contributor", "dc.date.issued"}
 
 func FileExists(path string) (bool, error) {
 	_, err := os.Lstat(path)
@@ -48,6 +52,14 @@ func StripBOM(r io.Reader) io.Reader {
 	return br
 }
 
+func validateCsv(record []string) bool {
+	fmt.Println(record)
+	if slices.Equal(record, requiredHeadings) {
+		return true
+	}
+	return false
+}
+
 func ReadCsv(filename string) ([][]string, error) {
 	file, err := os.OpenFile(filename, os.O_RDONLY, 0666)
 	if err != nil {
@@ -61,12 +73,16 @@ func ReadCsv(filename string) ([][]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	isValid := validateCsv(records[0])
+	if !isValid {
+		return nil, fmt.Errorf("CSV headings are not valid.\nFound: %q\nRequired: %q", records[0], requiredHeadings)
+	}
 
 	return records, nil
 }
 
 func CopyFile(filePath string, destDir string) error {
-	err := os.MkdirAll(destDir, os.ModePerm)
+	err := os.MkdirAll(destDir, 0755)
 	if err != nil {
 		return err
 	}
@@ -77,7 +93,9 @@ func CopyFile(filePath string, destDir string) error {
 	}
 	defer in.Close()
 
-	out, err := os.OpenFile(filepath.Join(destDir, filepath.Base(filePath)), os.O_CREATE|os.O_RDWR, 0755)
+	outfile := filepath.Join(destDir, filepath.Base(filePath))
+
+	out, err := os.OpenFile(outfile, os.O_CREATE|os.O_RDWR, 0755)
 	if err != nil {
 		return err
 	}
