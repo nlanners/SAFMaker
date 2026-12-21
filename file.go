@@ -53,7 +53,6 @@ func StripBOM(r io.Reader) io.Reader {
 }
 
 func validateCsv(record []string) bool {
-	fmt.Println(record)
 	if slices.Equal(record, requiredHeadings) {
 		return true
 	}

@@ -4,8 +4,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
+)
+
+const (
+	Reset = "\033[0m"
+	Red   = "\033[31m"
 )
 
 func writeValues(row map[string]string) string {
@@ -70,6 +76,8 @@ func CreateMetadataFolders(rows []map[string]string, dirName string) error {
 	}
 
 	var pdfFileNames []string
+	var moved []string
+	var missing []string
 
 	for _, file := range files {
 		if strings.HasSuffix(file.Name(), ".pdf") {
@@ -79,22 +87,41 @@ func CreateMetadataFolders(rows []map[string]string, dirName string) error {
 
 	for index, row := range rows {
 		itemFolder := SAFFolderName + "/item_" + strconv.Itoa(index+1)
+		rowFilename := row["filename"]
 		err := os.Mkdir(itemFolder, 0766)
 		if err != nil {
 			return err
 		}
 
-		writeContentsFile(itemFolder, row["filename"])
+		writeContentsFile(itemFolder, rowFilename)
 		writeXmlFile(itemFolder, row)
 
-		rowFilename := filepath.Base(row["filename"])
-		fullCopyPath := filepath.Join(dirName, rowFilename)
+		rowFilenameBase := filepath.Base(rowFilename)
+		fullCopyPath := filepath.Join(dirName, rowFilenameBase)
 
 		err = CopyFile(fullCopyPath, itemFolder)
 		if err != nil {
-			fmt.Println(err)
+			missing = append(missing, rowFilename)
+			continue
 		}
+		moved = append(moved, rowFilename)
+	}
+	if len(missing) > 0 {
+		fmt.Println(Red + "These files from the CSV could not be moved:" + Reset)
+		for _, file := range missing {
+			fmt.Println(file)
+		}
+		fmt.Println("Please check the filename field and ensure it matches the name of the actual file.\n")
 	}
 
+	if len(moved) < len(pdfFileNames) {
+		fmt.Println(Red + "These PDF files where not moved into a SAF folder:" + Reset)
+		for _, file := range pdfFileNames {
+			if !slices.Contains(moved, file) {
+				fmt.Println(file)
+			}
+		}
+		fmt.Println("Please check the filename matches a record in the CSV file.\n")
+	}
 	return nil
 }
