@@ -1,4 +1,4 @@
-package main
+package safbuilder
 
 func MapRow(headings []string, data []string) map[string]string {
 	row := make(map[string]string)
